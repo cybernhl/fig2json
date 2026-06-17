@@ -57,6 +57,7 @@
 /// - `symbol_id_removal`: Remove symbolID objects containing only localID and/or sessionID
 /// - `visible_only_objects_removal`: Remove objects that only contain a visible property
 /// - `uniform_scale_factor_removal`: Remove default uniformScaleFactor values (1.0)
+pub mod api_defaults;
 pub mod background_properties_removal;
 pub mod blobs_removal;
 pub mod border_weights_removal;
@@ -122,6 +123,7 @@ pub mod vector_data_removal;
 pub mod visible_only_objects_removal;
 
 // Re-export commonly used functions
+pub use api_defaults::inject_api_defaults;
 pub use background_properties_removal::remove_background_properties;
 pub use blobs_removal::remove_root_blobs;
 pub use border_weights_removal::remove_border_weights;

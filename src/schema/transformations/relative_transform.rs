@@ -25,6 +25,16 @@ fn transform_recursive(value: &mut JsonValue) -> Result<()> {
                             [m10, m11, m12]
                         ]);
                         map.insert("relativeTransform".to_string(), matrix);
+
+                        // Decompose rotation from the 2x3 affine matrix.
+                        // For a normal (non-reflected) matrix (det > 0): rotation = atan2(m10, m11).
+                        // For a reflected matrix (det < 0): rotation = atan2(m01, m00).
+                        // This matches Figma's API output including near-zero accumulated values.
+                        let det = m00 * m11 - m01 * m10;
+                        let rotation = if det >= 0.0 { m10.atan2(m11) } else { m01.atan2(m00) };
+                        if rotation.abs() > 0.0 {
+                            map.insert("rotation".to_string(), serde_json::json!(rotation));
+                        }
                     } else {
                         // If it's already decomposed or something else, just rename it
                         map.insert("relativeTransform".to_string(), transform);

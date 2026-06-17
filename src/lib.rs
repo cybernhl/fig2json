@@ -59,6 +59,7 @@ pub fn convert(bytes: &[u8], base_dir: Option<&std::path::Path>) -> Result<serde
     schema::simplify_enums(&mut output)?;
     schema::rename_paints(&mut output)?;
     schema::align_fields(&mut output)?;
+    schema::inject_api_defaults(&mut output)?;
     schema::transform_guids_to_ids(&mut output)?;
     schema::rename_transform(&mut output)?;
 

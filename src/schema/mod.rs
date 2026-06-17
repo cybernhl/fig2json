@@ -17,6 +17,7 @@ pub use transformations::{
     remove_layout_aids, remove_overridden_symbol_id, remove_phase_fields, remove_plugin_data,
     remove_rectangle_corner_radii_independent, remove_redundant_corner_radii,
     remove_redundant_padding, remove_redundant_properties, remove_root_blobs, remove_root_metadata,
+    inject_api_defaults,
     remove_scroll_resize_properties, remove_size_fields, remove_stack_align_items, remove_stack_child_properties,
     remove_stack_sizing_properties, remove_stroke_properties, remove_style_ids,
     remove_symbol_id_fields, remove_text_glyphs,
