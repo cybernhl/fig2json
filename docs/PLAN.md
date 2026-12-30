@@ -21,17 +21,19 @@ Internal Only Canvas (fig-only) and library symbol internals (REST-only).
    components/componentSets/styles/variables tables, exclusion report
    (dummy/duplicate/overlay-covered candidates), coverage diff tool vs
    REST JSON.
-3. **MCP query layer** — outline/node/search/text/assets/component/query
-   tools over the index bundle, each with a token budget; QuickJS as
-   capped advanced mode; optional platform parameter returning
-   already-specialized values.
-4. **Platform emitters** — from the platform-agnostic IR: HTML/CSS,
-   Android XML+res, Compose, SwiftUI, CMP+KMP commonMain, desktop.
-   Color stored float RGBA; emitted CSS #RRGGBBAA vs Android/Compose
-   0xAARRGGBB vs iOS component floats. Downgrades noted, never silent.
+3. **Platform emitter JSON** — from the index/IR, emit one trimmed JSON
+   per platform (web / android-xml / compose / ios / cmp-kmp / desktop):
+   colors already in platform order (CSS #RRGGBBAA vs 0xAARRGGBB),
+   units converted (px/dp/pt/rem), only fields that platform needs.
+   These small files are what the MCP half mounts and queries — the
+   MCP server itself is the other half, not built in this repo; this
+   repo only defines the emitter JSON shape it consumes.
+4. **Code emitters (optional, after JSON)** — HTML/CSS, Android XML+res,
+   Compose Kotlin, SwiftUI generated from the same IR. Downgrades noted,
+   never silent.
 5. **Actions preprocessor** — workflow_dispatch file key (token in
-   secrets) or signed .fig URL -> index bundle artifact for local MCP.
-   Private repo / encryption required for real designs.
+   secrets) or signed .fig URL -> index bundle / platform JSON artifact
+   for local MCP. Private repo / encryption required for real designs.
 
 Upstream conversion path stays untouched until stage 2 proves the index;
 then it is removed or kept as `--export-json` compatibility.
