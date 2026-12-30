@@ -17,7 +17,7 @@ Internal Only Canvas (fig-only) and library symbol internals (REST-only).
    (type histogram, exclusion candidates marked not deleted).
    Acceptance: real 50MB sample unpacks without OOM, node count matches
    nodeChanges exactly.
-2. **Index completion** — parent/path/depth, absolute bbox, text.jsonl,
+2. **Index completion** (done 2026-12-30) — parent/path/depth, absolute bbox, text.jsonl,
    components/componentSets/styles/variables tables, exclusion report
    (dummy/duplicate/overlay-covered candidates), coverage diff tool vs
    REST JSON.

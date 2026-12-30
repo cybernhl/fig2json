@@ -275,6 +275,8 @@ pub fn unpack(fig_path: &Path, out_dir: &Path) -> Result<UnpackReport> {
         w.flush()?;
     }
 
+    let index_stats = crate::index::build_index(nodes, out_dir)?;
+
     let manifest = serde_json::json!({
         "format": "figindex",
         "formatVersion": 1,
@@ -297,7 +299,14 @@ pub fn unpack(fig_path: &Path, out_dir: &Path) -> Result<UnpackReport> {
         "textNodes": report.text_nodes,
         "exclusionCandidates": {
             "visibleFalse": report.visible_false,
-            "note": "marked only, nothing deleted in stage 1",
+            "byReason": index_stats.candidates,
+            "note": "marked only in candidates.jsonl, nothing deleted",
+        },
+        "index": {
+            "indexed": index_stats.indexed,
+            "textEntries": index_stats.text_entries,
+            "symbols": index_stats.symbols,
+            "variables": index_stats.variables,
         },
         "extraChunks": extra_chunks,
         "extraMessageFields": extra_fields,
