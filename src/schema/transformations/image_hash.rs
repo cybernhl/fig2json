@@ -122,16 +122,12 @@ fn hash_to_filename(hash: &[JsonValue]) -> Option<String> {
     let mut hex_string = String::with_capacity(hash.len() * 2);
 
     for value in hash {
-        if let Some(num) = value.as_u64() {
-            if num <= 255 {
-                // Format as 2-digit lowercase hex
-                hex_string.push_str(&format!("{:02x}", num));
-            } else {
-                return None;
-            }
-        } else {
+        let num = value.as_u64()?;
+        if num > 255 {
             return None;
         }
+        // Format as 2-digit lowercase hex
+        hex_string.push_str(&format!("{:02x}", num));
     }
 
     Some(format!("images/{}", hex_string))

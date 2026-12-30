@@ -31,6 +31,7 @@ pub mod error;
 pub mod parser;
 pub mod schema;
 pub mod types;
+pub mod unpack;
 
 // Re-export commonly used items
 pub use error::{FigError, Result};

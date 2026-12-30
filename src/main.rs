@@ -34,6 +34,12 @@ struct Cli {
     /// Generate both transformed .json and raw .raw.json files (without transformations)
     #[arg(long)]
     raw: bool,
+
+    /// Streaming complete unpack into an index bundle directory
+    /// (second argument = output dir). Stage-1 redo path: no whole-tree
+    /// conversion, nothing dropped.
+    #[arg(long)]
+    unpack: bool,
 }
 
 fn main() -> Result<()> {
@@ -41,6 +47,17 @@ fn main() -> Result<()> {
 
     if cli.verbose {
         eprintln!("Reading input file: {}", cli.input.display());
+    }
+
+    if cli.unpack {
+        let out_dir = cli.extract_dir.as_ref()
+            .ok_or_else(|| anyhow!("--unpack requires an output directory as second argument"))?;
+        let report = fig2json::unpack::unpack(&cli.input, out_dir)?;
+        eprintln!(
+            "unpacked: {} nodes, {} blobs, {} images -> {}",
+            report.nodes, report.blobs, report.images, out_dir.display()
+        );
+        return Ok(());
     }
 
     // Read input file
