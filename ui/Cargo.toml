@@ -1,0 +1,18 @@
+[package]
+name = "fig2json-ui"
+version = "0.1.0"
+edition = "2021"
+description = "Desktop UI for fig2json: unpack .fig to index bundle and emit per-platform JSON"
+license = "MIT"
+
+[workspace]
+
+[dependencies]
+fig2json = { path = ".." }
+anyhow = "1.0"
+serde_json = "1.0"
+eframe = "0.31"
+rfd = "0.14"
+
+[profile.release]
+opt-level = 3

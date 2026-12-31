@@ -1,0 +1,60 @@
+name: UI
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'ui/**', 'src/**', 'Cargo.toml', '.github/workflows/ui.yml' ]
+  workflow_dispatch:
+
+jobs:
+  build-ui:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            artifact: fig2json-ui-macos
+          - os: windows-latest
+            artifact: fig2json-ui-windows
+          - os: ubuntu-latest
+            artifact: fig2json-ui-linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Linux GUI deps
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libgl1-mesa-dev
+      - name: Build UI (release)
+        working-directory: ui
+        run: cargo build --release
+      - name: Package macOS .app (ad-hoc signed)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p dist/fig2json.app/Contents/MacOS
+          cp ui/target/release/fig2json-ui dist/fig2json.app/Contents/MacOS/fig2json-ui
+          cat > dist/fig2json.app/Contents/Info.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>CFBundleName</key><string>fig2json</string>
+          <key>CFBundleIdentifier</key><string>cybernhl.fig2json.ui</string>
+          <key>CFBundleExecutable</key><string>fig2json-ui</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>CFBundleShortVersionString</key><string>0.1.0</string>
+          </dict></plist>
+          PLIST
+          codesign --force --deep --sign - dist/fig2json.app
+          codesign --verify --deep --strict dist/fig2json.app
+          ditto -c -k --keepParent dist/fig2json.app dist/fig2json-ui-macos.zip
+      - name: Package Windows/Linux binary
+        if: runner.os != 'macOS'
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp ui/target/release/fig2json-ui* dist/ 2>/dev/null || true
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/**
