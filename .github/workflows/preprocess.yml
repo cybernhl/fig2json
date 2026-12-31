@@ -1,0 +1,73 @@
+name: Preprocess
+
+# Stage 5: batch preprocessor. Turns a .fig (signed URL) or a Figma
+# file key (REST JSON) into an index bundle + platform JSON artifact
+# that a local MCP can mount.
+#
+# PRIVACY: artifacts of a PUBLIC repo are downloadable by anyone with
+# the run link. For real designs run this in a PRIVATE repo (or encrypt
+# the artifact). Never commit a real .fig / design JSON to this repo.
+#
+# Note on the file-key route: the Figma REST API returns JSON, not a
+# .fig binary (there is no official .fig download endpoint). That JSON
+# is saved as rest.json in the artifact; it does NOT go through the
+# streaming unpacker. The signed-URL route is the one that produces a
+# full index bundle.
+
+on:
+  workflow_dispatch:
+    inputs:
+      fig_url:
+        description: "Signed URL to a .fig file (full index bundle route)"
+        required: false
+        type: string
+      file_key:
+        description: "Figma file key (REST JSON route, needs FIGMA_TOKEN secret)"
+        required: false
+        type: string
+      platforms:
+        description: "Comma-separated platforms for --emit"
+        required: false
+        default: "web,android-xml,compose,ios,cmp-kmp,desktop"
+        type: string
+
+jobs:
+  preprocess:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build fig2json
+        run: cargo build --release
+
+      - name: Signed .fig URL -> index bundle + platform JSON
+        if: inputs.fig_url != ''
+        run: |
+          mkdir -p work out
+          curl -fL --max-time 600 -o work/input.fig "${{ inputs.fig_url }}"
+          ./target/release/fig2json work/input.fig out --unpack
+          ./target/release/fig2json out out --emit --platforms "${{ inputs.platforms }}"
+          rm -f work/input.fig
+
+      - name: Figma file key -> REST JSON (not .fig)
+        if: inputs.file_key != ''
+        env:
+          FIGMA_TOKEN: ${{ secrets.FIGMA_TOKEN }}
+        run: |
+          mkdir -p out
+          if [ -z "$FIGMA_TOKEN" ]; then
+            echo "::error::FIGMA_TOKEN secret is not set"
+            exit 1
+          fi
+          # Tier-1 rate limited; a 429 here means wait/retry later.
+          curl -fL --max-time 600 \
+            -H "X-Figma-Token: $FIGMA_TOKEN" \
+            -o out/rest.json \
+            "https://api.figma.com/v1/files/${{ inputs.file_key }}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fig2json-preprocess
+          path: out/**
+          retention-days: 7

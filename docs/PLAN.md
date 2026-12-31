@@ -33,12 +33,21 @@ Internal Only Canvas (fig-only) and library symbol internals (REST-only).
    `docs/EMIT.md`. Real 50MB sample: 50,521/50,521 nodes in every
    platform file, 13-14MB each (gzip ~1.24MB), 160 variable tokens;
    `--exclude-candidates` drops 18,702 candidate-subtree nodes -> ~8MB.
-4. **Code emitters (optional, after JSON)** — HTML/CSS, Android XML+res,
-   Compose Kotlin, SwiftUI generated from the same IR. Downgrades noted,
-   never silent.
-5. **Actions preprocessor** — workflow_dispatch file key (token in
-   secrets) or signed .fig URL -> index bundle / platform JSON artifact
-   for local MCP. Private repo / encryption required for real designs.
+4. **Code emitters** (done 2026-12-31) — `fig2json <in.fig|bundle> <out>
+   --codegen [--platforms compose,android-xml,web] [--frame id|name]`:
+   per-top-level-frame Compose Kotlin / Android XML+colors.xml /
+   HTML-CSS, VECTOR nodes -> SVG + VectorDrawable + ImageVector
+   (deduplicated, nodeId mapping), image fills copied with rename
+   table. Downgrades are comments, never silent. Shape in
+   `docs/CODEGEN.md`. Real sample: 473 frames, vectors 7,497/7,501
+   decoded (3,512 unique), 66 referenced images copied.
+   SwiftUI not done (iOS emitter JSON exists from stage 3).
+5. **Actions preprocessor** (done 2026-12-31) —
+   `.github/workflows/preprocess.yml`: workflow_dispatch signed .fig
+   URL -> index bundle + platform JSON artifact; or Figma file key
+   (FIGMA_TOKEN secret) -> REST JSON only (no official .fig download;
+   Tier-1 429 possible). Public-repo artifacts are public: real
+   designs belong in a private repo.
 
 Upstream conversion path stays untouched until stage 2 proves the index;
 then it is removed or kept as `--export-json` compatibility.

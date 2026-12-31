@@ -64,6 +64,17 @@ struct Cli {
     /// (default: keep them, marked with candidate reasons)
     #[arg(long)]
     exclude_candidates: bool,
+
+    /// Generate code (stage 4): Compose Kotlin / Android XML / HTML-CSS
+    /// per top-level frame, plus vector + image assets. Input may be a
+    /// .fig file or an existing index bundle directory.
+    /// Second argument = output dir.
+    #[arg(long)]
+    codegen: bool,
+
+    /// With --codegen: only this frame (id like 12:34 or exact name)
+    #[arg(long)]
+    frame: Option<String>,
 }
 
 fn main() -> Result<()> {
@@ -71,6 +82,34 @@ fn main() -> Result<()> {
 
     if cli.verbose {
         eprintln!("Reading input file: {}", cli.input.display());
+    }
+
+    if cli.codegen {
+        let out_dir = cli.extract_dir.as_ref()
+            .ok_or_else(|| anyhow!("--codegen requires an output directory as second argument"))?;
+        let bundle_dir = if cli.input.is_dir() {
+            cli.input.clone()
+        } else {
+            let bundle = out_dir.join("bundle");
+            let report = fig2json::unpack::unpack(&cli.input, &bundle)?;
+            eprintln!("unpacked: {} nodes -> {}", report.nodes, bundle.display());
+            bundle
+        };
+        let mut opts = fig2json::codegen::CodegenOptions {
+            frame: cli.frame.clone(),
+            ..Default::default()
+        };
+        if let Some(list) = &cli.platforms {
+            opts.platforms = list.split(',').map(|s| s.trim().to_string()).collect();
+        }
+        let report = fig2json::codegen::codegen(&bundle_dir, out_dir, &opts)?;
+        eprintln!(
+            "codegen: {} frames, {} files, vectors {}/{} decoded ({} unique), {} images, {} downgrade notes",
+            report.frames, report.files.len(), report.vectors_decoded,
+            report.vectors_total, report.vectors_unique, report.images_copied,
+            report.downgrades
+        );
+        return Ok(());
     }
 
     if cli.emit {
