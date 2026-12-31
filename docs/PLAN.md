@@ -21,13 +21,18 @@ Internal Only Canvas (fig-only) and library symbol internals (REST-only).
    components/componentSets/styles/variables tables, exclusion report
    (dummy/duplicate/overlay-covered candidates), coverage diff tool vs
    REST JSON.
-3. **Platform emitter JSON** — from the index/IR, emit one trimmed JSON
+3. **Platform emitter JSON** (done 2026-12-31) — from the index/IR, emit one trimmed JSON
    per platform (web / android-xml / compose / ios / cmp-kmp / desktop):
    colors already in platform order (CSS #RRGGBBAA vs 0xAARRGGBB),
    units converted (px/dp/pt/rem), only fields that platform needs.
    These small files are what the MCP half mounts and queries — the
    MCP server itself is the other half, not built in this repo; this
    repo only defines the emitter JSON shape it consumes.
+   Landed: `src/emit.rs`, `fig2json <in.fig|bundle-dir> <outdir> --emit`
+   (`--platforms/--scale/--rem-base/--exclude-candidates`), shape in
+   `docs/EMIT.md`. Real 50MB sample: 50,521/50,521 nodes in every
+   platform file, 13-14MB each (gzip ~1.24MB), 160 variable tokens;
+   `--exclude-candidates` drops 18,702 candidate-subtree nodes -> ~8MB.
 4. **Code emitters (optional, after JSON)** — HTML/CSS, Android XML+res,
    Compose Kotlin, SwiftUI generated from the same IR. Downgrades noted,
    never silent.

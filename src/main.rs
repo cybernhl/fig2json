@@ -40,6 +40,30 @@ struct Cli {
     /// conversion, nothing dropped.
     #[arg(long)]
     unpack: bool,
+
+    /// Emit platform JSON (stage 3) into <outdir>/platforms/. Input may be
+    /// a .fig file (unpacked to outdir first) or an existing index bundle
+    /// directory. Second argument = output dir.
+    #[arg(long)]
+    emit: bool,
+
+    /// Comma-separated platforms for --emit
+    /// (web,android-xml,compose,ios,cmp-kmp,desktop; default: all)
+    #[arg(long)]
+    platforms: Option<String>,
+
+    /// fig px -> platform unit multiplier for --emit
+    #[arg(long, default_value_t = 1.0)]
+    scale: f64,
+
+    /// px per rem for the web platform in --emit
+    #[arg(long, default_value_t = 16.0)]
+    rem_base: f64,
+
+    /// With --emit: actually drop exclusion-candidate subtrees
+    /// (default: keep them, marked with candidate reasons)
+    #[arg(long)]
+    exclude_candidates: bool,
 }
 
 fn main() -> Result<()> {
@@ -47,6 +71,39 @@ fn main() -> Result<()> {
 
     if cli.verbose {
         eprintln!("Reading input file: {}", cli.input.display());
+    }
+
+    if cli.emit {
+        let out_dir = cli.extract_dir.as_ref()
+            .ok_or_else(|| anyhow!("--emit requires an output directory as second argument"))?;
+        let bundle_dir = if cli.input.is_dir() {
+            cli.input.clone()
+        } else {
+            let report = fig2json::unpack::unpack(&cli.input, out_dir)?;
+            eprintln!("unpacked: {} nodes -> {}", report.nodes, out_dir.display());
+            out_dir.clone()
+        };
+        let mut opts = fig2json::emit::EmitOptions {
+            scale: cli.scale,
+            rem_base: cli.rem_base,
+            exclude_candidates: cli.exclude_candidates,
+            ..Default::default()
+        };
+        if let Some(list) = &cli.platforms {
+            opts.platforms = list
+                .split(',')
+                .map(fig2json::emit::Platform::parse)
+                .collect::<Result<Vec<_>>>()?;
+        }
+        let report = fig2json::emit::emit(&bundle_dir, out_dir, &opts)?;
+        eprintln!(
+            "emitted: {}/{} nodes ({} excluded), {} tokens",
+            report.nodes_out, report.nodes_in, report.excluded, report.tokens
+        );
+        for (name, path, bytes) in &report.files {
+            eprintln!("  {}: {} bytes -> {}", name, bytes, path.display());
+        }
+        return Ok(());
     }
 
     if cli.unpack {
